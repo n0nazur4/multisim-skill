@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 288" width="900" height="288" role="img" aria-label="Multisim Skill 工作原理流程图">
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0969da"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1a7f37"/>
+    </marker>
+    <style>
+      .font { font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif; }
+      .lane-label { font-size: 11px; font-weight: 600; letter-spacing: 0.6px; }
+      .step-num { font-size: 11px; font-weight: 700; }
+      .title { font-size: 13.5px; font-weight: 600; fill: #1f2328; }
+      .sub { font-size: 11.5px; fill: #656d76; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+    </style>
+  </defs>
+
+  <!-- Outer background -->
+  <rect x="0" y="0" width="900" height="288" rx="12" fill="#ffffff"/>
+
+  <!-- Lane 1: Offline build & preflight -->
+  <rect x="16" y="16" width="868" height="114" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="32" y="37" class="font lane-label" fill="#0969da">STAGE 1 · 离线建模与预检（不启动 Multisim）</text>
+
+  <!-- Step 1 -->
+  <rect x="32" y="48" width="182" height="66" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1.2"/>
+  <rect x="32" y="48" width="4" height="66" rx="2" fill="#0969da"/>
+  <text x="48" y="67" class="font step-num" fill="#0969da">01 · 需求输入</text>
+  <text x="48" y="86" class="font title">自然语言 / 草图</text>
+  <text x="48" y="103" class="font sub">拓扑、指标与供电约束</text>
+
+  <line x1="214" y1="81" x2="244" y2="81" stroke="#0969da" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+
+  <!-- Step 2 -->
+  <rect x="250" y="48" width="182" height="66" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1.2"/>
+  <rect x="250" y="48" width="4" height="66" rx="2" fill="#0969da"/>
+  <text x="266" y="67" class="font step-num" fill="#0969da">02 · 描述建模</text>
+  <text x="266" y="86" class="font title">编写 .mai 电路描述</text>
+  <text x="266" y="103" class="font sub">元件、走线与 .expect 指标</text>
+
+  <line x1="432" y1="81" x2="462" y2="81" stroke="#0969da" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+
+  <!-- Step 3 (Gate) -->
+  <rect x="468" y="48" width="182" height="66" rx="8" fill="#ffffff" stroke="#bf8700" stroke-width="1.3"/>
+  <rect x="468" y="48" width="4" height="66" rx="2" fill="#bf8700"/>
+  <text x="484" y="67" class="font step-num" fill="#9a6700">03 · 离线门禁</text>
+  <text x="484" y="86" class="font title">电气与几何预检</text>
+  <text x="484" y="103" class="font sub">check · 拦截悬空/交叉/压字</text>
+
+  <line x1="650" y1="81" x2="680" y2="81" stroke="#0969da" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+
+  <!-- Step 4 -->
+  <rect x="686" y="48" width="182" height="66" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1.2"/>
+  <rect x="686" y="48" width="4" height="66" rx="2" fill="#0969da"/>
+  <text x="702" y="67" class="font step-num" fill="#0969da">04 · 原生建图</text>
+  <text x="702" y="86" class="font title">生成可编辑 .ms14</text>
+  <text x="702" y="103" class="font sub">基于本机授权真实器件模型</text>
+
+  <!-- Lane 2: Native verification & delivery -->
+  <rect x="16" y="158" width="868" height="114" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <text x="32" y="179" class="font lane-label" fill="#1a7f37">STAGE 2 · 本机 Multisim 14.3 实机验证与交付</text>
+
+  <!-- Connector between Lane 1 and Lane 2 -->
+  <path d="M 777 114 L 777 144 L 160 144 L 160 186" fill="none" stroke="#1a7f37" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arrow-green)"/>
+  <rect x="372" y="133" width="176" height="22" rx="11" fill="#ffffff" stroke="#1a7f37" stroke-width="1"/>
+  <text x="460" y="148" text-anchor="middle" class="font mono" fill="#1a7f37">32-bit COM 桥接本机引擎</text>
+
+  <!-- Step 5 -->
+  <rect x="32" y="190" width="256" height="66" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1.2"/>
+  <rect x="32" y="190" width="4" height="66" rx="2" fill="#1a7f37"/>
+  <text x="48" y="209" class="font step-num" fill="#1a7f37">05 · 实机回读与仿真</text>
+  <text x="48" y="228" class="font title">COM 回读截图 &amp; 瞬态仿真</text>
+  <text x="48" y="245" class="font sub">run · 导出 native.png / nets.csv / wave.png</text>
+
+  <line x1="288" y1="223" x2="318" y2="223" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+
+  <!-- Step 6 (Visual Gate) -->
+  <rect x="324" y="190" width="256" height="66" rx="8" fill="#ffffff" stroke="#bf8700" stroke-width="1.3"/>
+  <rect x="324" y="190" width="4" height="66" rx="2" fill="#bf8700"/>
+  <text x="340" y="209" class="font step-num" fill="#9a6700">06 · 视觉与指标门禁</text>
+  <text x="340" y="228" class="font title">AI 目检截图 + 波形核对</text>
+  <text x="340" y="245" class="font sub">核查增益、频率、相位与稳态区间</text>
+
+  <line x1="580" y1="223" x2="610" y2="223" stroke="#1a7f37" stroke-width="1.6" marker-end="url(#arrow-green)"/>
+
+  <!-- Step 7 -->
+  <rect x="616" y="190" width="252" height="66" rx="8" fill="#ffffff" stroke="#1a7f37" stroke-width="1.3"/>
+  <rect x="616" y="190" width="4" height="66" rx="2" fill="#1a7f37"/>
+  <text x="632" y="209" class="font step-num" fill="#1a7f37">07 · 合规导出交付</text>
+  <text x="632" y="228" class="font title">export --reviewed</text>
+  <text x="632" y="245" class="font sub">二次校验布局与 SHA-256，交付全套产物</text>
+</svg>

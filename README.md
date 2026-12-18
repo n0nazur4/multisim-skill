@@ -45,15 +45,11 @@
 
 ## 工作原理
 
-```mermaid
-flowchart LR
-    A["自然语言需求 / 草图"] --> B["编写 .mai 电路描述"]
-    B --> C["离线预检<br/>(check: 电气/几何/排版)"]
-    C --> D["生成原生 .ms14"]
-    D --> E["本机 Multisim COM<br/>回读截图 & 瞬态仿真 (run)"]
-    E --> F["AI 目检 native.png<br/>+ 波形指标自动核对"]
-    F --> G["合规导出交付<br/>(export --reviewed)"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/workflow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/workflow-light.svg">
+  <img alt="Multisim Skill 端到端工作原理流程图" src="docs/workflow-light.svg">
+</picture>
 
 - **离线门禁（`check`）**：在启动 Multisim 前拦截拓扑与排版问题，避免反复等待 COM。
 - **视觉门禁（`--reviewed`）**：`export` 会重新校验图纸布局与各产出文件的 SHA-256，要求操作者/AI 实际检查本轮 `native.png` 后才允许导出交付包。
