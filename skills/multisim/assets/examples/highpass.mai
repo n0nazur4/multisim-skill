@@ -1,0 +1,9 @@
+* RC 高通滤波
+V1 vin 0 SIN(0 2 1k)
+C1 vin out 100n
+R1 out 0 1k
+.tran 2u 6m
+.probe vin out
+.settle 2m
+.expect out ratio vin 0.52 0.54
+.end

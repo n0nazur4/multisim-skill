@@ -1,0 +1,40 @@
+* 741 反相放大器
+V1 vin 0 SIN(0 100m 1k)
+VDD vdd 0 12
+VSS vss 0 -12
+R1 vin sum 10k
+R2 sum out 100k
+R3 out 0 10k
+U1 0 sum vdd vss out 741
+.sheet 104 68
+.place V1 12 41 v
+.place VDD 54 16 v
+.place VSS 54 42 v
+.place R1 29 31 h
+.place R2 53 53 h
+.place R3 89 41 v
+.place U1 56 29 v
+.ground 12 53
+.ground 44 28
+.ground 89 53
+.wire vdd 54 16 54 23
+.wire vss 54 35 54 42
+.wire 0 44 28 44 27 50 27
+.wire 0 12 47 12 53
+.wire 0 89 46 89 53
+.wire vin 12 41 12 31 29 31
+.wire sum 34 31 50 31
+.wire sum 40 31 40 53 53 53
+.wire out 62 29 89 29 89 41
+.wire out 71 29 71 53 58 53
+.tap vin 20 31
+.tap out 81 29
+.tran 2u 6m
+.probe vin out
+.settle 1m
+.expect vin vpp 0.199 0.201
+.expect out vpp 1.98 2.02
+.expect out frequency 995 1005
+.expect out ratio vin 9.9 10.1
+.expect out corr vin -1 -0.99
+.end

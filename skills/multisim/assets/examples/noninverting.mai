@@ -1,0 +1,41 @@
+* 741 同相放大器　闭环增益 5
+V1 vin 0 SIN(0 200m 500)
+VDD vdd 0 12
+VSS vss 0 -12
+R1 0 fb 10k
+R2 fb out 40k
+R3 out 0 10k
+U1 vin fb vdd vss out 741
+.sheet 104 68
+.place V1 12 39 v
+.place VDD 54 16 v
+.place VSS 54 42 v
+.place R1 29 31 h 0 2
+.place R2 53 53 h
+.place R3 89 40 v
+.place U1 56 29 v
+.ground 12 51
+.ground 24 34
+.ground 89 51
+.wire vdd 54 16 54 23
+.wire vss 54 35 54 42
+.wire 0 24 34 24 31 29 31
+.wire 0 12 45 12 51
+.wire 0 89 45 89 51
+.wire vin 12 39 12 27 50 27
+.wire fb 34 31 50 31
+.wire fb 40 31 40 53 53 53
+.wire out 62 29 89 29 89 40
+.wire out 71 29 71 53 58 53
+.tap vin 31 27
+.tap out 81 29
+.tran 2u 12m
+.probe vin out
+.settle 2m
+.expect vin frequency 499 501
+.expect vin vpp 0.399 0.401
+.expect out frequency 499 501
+.expect out vpp 1.99 2.01
+.expect out ratio vin 4.975 5.025
+.expect out corr vin 0.999 1
+.end

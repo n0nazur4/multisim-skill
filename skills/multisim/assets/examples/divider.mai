@@ -1,0 +1,8 @@
+* 直流分压
+V1 vin 0 DC 5
+R1 vin out 1k
+R2 out 0 2k
+.tran 10u 10m
+.probe out
+.expect out mean 3.33 3.34
+.end

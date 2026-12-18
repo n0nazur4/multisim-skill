@@ -1,0 +1,11 @@
+* 半波整流与滤波
+V1 vin 0 SIN(0 5 50)
+D1 vin out 1N4148
+C1 out 0 10u
+R1 out 0 2k
+.tran 20u 100m
+.probe vin out
+.settle 20m
+.expect out max 4.2 4.6
+.expect out min 0 3
+.end

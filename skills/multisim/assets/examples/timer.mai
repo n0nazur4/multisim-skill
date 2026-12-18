@@ -1,0 +1,45 @@
+* 555 无稳态振荡器
+VCC vcc 0 5
+R1 vcc dis 10k
+R2 dis timing 68k
+C1 timing 0 10n
+C2 ctrl 0 10n
+U1 0 timing out vcc ctrl timing dis vcc LMC555CN
+R3 out 0 10k
+.sheet 112 76
+.place VCC 57 12 v
+.place R1 27 19 v
+.place R2 27 36 v
+.place C1 27 51 v
+.place C2 43 51 v
+.place U1 57 36 v
+.place R3 83 49 v
+.wire vcc 57 12 57 27
+.wire vcc 57 16 27 16 27 19
+.wire vcc 44 16 44 32 51 32
+.wire dis 27 24 27 34 51 34
+.wire dis 27 34 27 36
+.wire timing 27 41 27 44 39 44 39 36 51 36
+.wire timing 39 38 51 38
+.wire timing 27 44 27 51
+.wire ctrl 51 40 43 40 43 51
+.wire out 63 32 83 32 83 49
+.ground 27 62
+.ground 43 62
+.ground 57 62
+.ground 83 62
+.wire 0 27 56 27 62
+.wire 0 43 56 43 62
+.wire 0 57 45 57 62
+.wire 0 83 54 83 62
+.tap timing 34 44
+.tap out 75 32
+.tran 2u 12m
+.probe out timing
+.settle 1.5m
+.expect out frequency 950 1030
+.expect out duty 0.51 0.56
+.expect out period_spread 0 0.01
+.expect out min -0.05 0.05
+.expect out max 4.95 5.05
+.end

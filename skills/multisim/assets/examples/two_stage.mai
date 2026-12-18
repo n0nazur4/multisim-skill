@@ -1,0 +1,57 @@
+* 两级 741 放大器　总增益 10
+V1 vin 0 SIN(0 100m 1k)
+VDD vdd 0 12
+VSS vss 0 -12
+R1 vin n1 10k
+R2 n1 mid 20k
+R3 mid n2 10k
+R4 n2 out 50k
+R5 out 0 10k
+U1 0 n1 vdd vss mid 741
+U2 0 n2 vdd vss out 741
+.sheet 158 68
+.place V1 10 41 v
+.place VDD 43 16 v
+.place VSS 43 42 v
+.rail VDD 108 16
+.rail VSS 108 42
+.place R1 20 31 h
+.place R2 42 53 h
+.place R3 81 31 h
+.place R4 107 53 h
+.place R5 144 41 v
+.place U1 45 29 v
+.place U2 110 29 v
+.ground 10 53
+.ground 33 28
+.ground 98 28
+.ground 144 53
+.wire vdd 43 16 43 23
+.wire vdd 108 16 108 23
+.wire vss 43 35 43 42
+.wire vss 108 35 108 42
+.wire 0 33 28 33 27 39 27
+.wire 0 98 28 98 27 104 27
+.wire 0 10 47 10 53
+.wire 0 144 46 144 53
+.wire vin 10 41 10 31 20 31
+.wire n1 25 31 39 31
+.wire n1 29 31 29 53 42 53
+.wire mid 51 29 60 29 60 31 81 31
+.wire mid 60 31 60 53 47 53
+.wire n2 86 31 104 31
+.wire n2 94 31 94 53 107 53
+.wire out 116 29 144 29 144 41
+.wire out 125 29 125 53 112 53
+.tap vin 14 31
+.tap mid 74 31
+.tap out 136 29
+.tran 2u 8m
+.probe vin mid out
+.settle 2m
+.expect mid ratio vin 1.98 2.02
+.expect mid corr vin -1 -0.99
+.expect out ratio mid 4.95 5.05
+.expect out ratio vin 9.9 10.1
+.expect out corr vin 0.99 1
+.end

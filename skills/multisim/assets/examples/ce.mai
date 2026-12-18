@@ -1,0 +1,49 @@
+* 分压偏置共射放大
+VCC vcc 0 12
+V2 vin 0 SIN(0 1m 1k)
+R1 vcc b 47k
+R2 b 0 12k
+R3 vcc c 3.3k
+R4 e 0 1k
+R5 out 0 10k
+C1 vin b 10u
+C2 c out 10u
+C3 e 0 100u
+Q1 c b e 2N2222A
+.place VCC 51 10 v
+.place V2 22 47 v
+.place R1 42 19 v
+.place R2 42 48 v
+.place R3 60 19 v
+.place R4 60 48 v
+.place R5 92 48 v
+.place C1 30 37 h
+.place C2 74 29 h
+.place C3 76 48 v
+.place Q1 60 37 v
+.wire vcc 42 19 42 14 60 14 60 19
+.wire vcc 51 10 51 14
+.wire vin 22 47 22 37 30 37
+.wire b 35 37 57 37
+.wire b 42 24 42 48
+.wire c 60 24 60 33
+.wire c 60 29 74 29
+.wire e 60 41 60 48
+.wire e 60 44 76 44 76 48
+.wire out 79 29 92 29 92 48
+.ground 22 61
+.wire 0 22 53 22 61
+.ground 42 61
+.wire 0 42 53 42 61
+.ground 60 61
+.wire 0 60 53 60 61
+.ground 76 61
+.wire 0 76 53 76 61
+.ground 92 61
+.wire 0 92 53 92 61
+.tran 2u 6m
+.probe vin out
+.settle 2m
+.expect out vpp 0.18 0.26
+.expect out corr vin -1 -0.9
+.end

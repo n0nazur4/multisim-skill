@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.dll binary
+*.png binary
+*.c -text
+*.h -text
+StormLib-LICENSE.txt -text

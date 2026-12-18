@@ -1,0 +1,49 @@
+* 741 有源低通　截止频率附近
+V1 vin 0 SIN(0 200m 1591.55)
+VDD vdd 0 12
+VSS vss 0 -12
+R1 vin filt 10k
+C1 filt 0 10n
+R2 0 fb 10k
+R3 fb out 10k
+R4 out 0 10k
+U1 filt fb vdd vss out 741
+.sheet 125 68
+.place V1 12 40 v
+.place R1 26 27 h
+.place C1 40 40 v
+.place VDD 75 16 v
+.place VSS 75 42 v
+.place R2 53 31 h 0 2
+.place R3 74 53 h
+.place R4 110 40 v
+.place U1 77 29 v
+.ground 12 52
+.ground 40 52
+.ground 49 34
+.ground 110 52
+.wire vdd 75 16 75 23
+.wire vss 75 35 75 42
+.wire 0 49 34 49 31 53 31
+.wire 0 12 46 12 52
+.wire 0 40 45 40 52
+.wire 0 110 45 110 52
+.wire vin 12 40 12 27 26 27
+.wire filt 31 27 71 27
+.wire filt 40 27 40 40
+.wire fb 58 31 71 31
+.wire fb 63 31 63 53 74 53
+.wire out 83 29 110 29 110 40
+.wire out 92 29 92 53 79 53
+.tap vin 19 27
+.tap filt 55 27
+.tap out 102 29
+.probe vin filt out
+.tran 1u 5m
+.settle 1m
+.expect vin vpp 0.399 0.401
+.expect filt ratio vin 0.69 0.72
+.expect out ratio filt 1.98 2.02
+.expect out ratio vin 1.38 1.44
+.expect out frequency 1590 1593
+.end

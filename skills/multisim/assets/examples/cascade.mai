@@ -1,0 +1,11 @@
+* 二阶无源 RC 低通
+V1 vin 0 SIN(0 2 1k)
+R1 vin mid 1k
+C1 mid 0 100n
+R2 mid out 1k
+C2 out 0 100n
+.tran 2u 6m
+.probe vin mid out
+.settle 2m
+.expect out ratio vin 0.49 0.52
+.end

@@ -1,0 +1,66 @@
+* 555 时钟与两路 RC 滤波
+VCC vcc 0 5
+R1 vcc dis 10k
+R2 dis timing 68k
+C1 timing 0 10n
+C2 ctrl 0 10n
+U1 0 timing clk vcc ctrl timing dis vcc LMC555CN
+R3 clk 0 10k
+R4 clk fast 10k
+C3 fast 0 10n
+R5 clk slow 100k
+C4 slow 0 10n
+.sheet 138 80
+.place VCC 47 14 v
+.place R1 17 21 v
+.place R2 17 38 v
+.place C1 17 53 v
+.place C2 33 53 v
+.place U1 47 38 v
+.place R3 72 53 v
+.place R4 101 22 h
+.place R5 101 52 h
+.place C3 119 28 v
+.place C4 119 58 v
+.wire vcc 47 14 47 29
+.wire vcc 47 18 17 18 17 21
+.wire vcc 34 18 34 34 41 34
+.wire dis 17 26 17 36 41 36
+.wire dis 17 36 17 38
+.wire timing 17 43 17 46 29 46 29 38 41 38
+.wire timing 29 40 41 40
+.wire timing 17 46 17 53
+.wire ctrl 41 42 33 42 33 53
+.port clk 72 23
+.wire clk 53 34 72 34
+.wire clk 72 23 72 53
+.ground 17 64
+.ground 33 64
+.ground 47 64
+.ground 72 64
+.wire 0 17 58 17 64
+.wire 0 33 58 33 64
+.wire 0 47 47 47 64
+.wire 0 72 58 72 64
+.port clk 89 13
+.wire clk 89 13 89 22 101 22
+.wire fast 106 22 119 22 119 28
+.ground 119 39
+.wire 0 119 33 119 39
+.port clk 89 43
+.wire clk 89 43 89 52 101 52
+.wire slow 106 52 119 52 119 58
+.ground 119 69
+.wire 0 119 63 119 69
+.tap clk 63 34
+.tap fast 113 22
+.tap slow 113 52
+.tran 2u 14m
+.probe clk fast slow
+.settle 6m
+.expect clk frequency 950 1030
+.expect clk duty 0.51 0.56
+.expect clk period_spread 0 0.01
+.expect fast vpp 4.8 5.05
+.expect slow vpp 1.1 1.4
+.end

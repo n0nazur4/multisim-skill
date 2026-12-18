@@ -1,0 +1,4 @@
+interface:
+  display_name: "Multisim 原理图与仿真"
+  short_description: "绘制可编辑的 Multisim 原生电路，回读引脚、仿真并核对波形"
+  default_prompt: "使用 $multisim 把电路需求画成可编辑的 .ms14 原理图，检查接线和布局，运行仿真并交付波形。"
