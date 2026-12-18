@@ -3,7 +3,7 @@
 在当前任务工作区使用新的结果文件夹。脚本会把输入复制到临时目录。保留原件，不在用户打开的原件上启动仿真。依赖外部文件、层次模块或库的电路需先核实依赖。
 
 ```powershell
-$ms = Join-Path $HOME '.codex\skills\multisim\scripts\multisim.py'
+$ms = Join-Path '<SKILL_DIR>' 'scripts\multisim.py'
 python $ms audit "旧图.ms14"
 python $ms inspect "旧图.ms14" -o work/before
 python $ms simulate "旧图.ms14" --duration 2 --samples 4000 -o work/before

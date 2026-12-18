@@ -1,4 +1,4 @@
-"""Codex entry point for native Multisim 14.3 drawings."""
+"""CLI entry point for native NI Multisim 14.3 drawings and simulation."""
 
 import argparse
 import datetime

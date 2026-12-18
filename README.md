@@ -1,76 +1,182 @@
 # Multisim Skill
 
-用自然语言描述电路，让 Codex 在本机画出可编辑的 **NI Multisim 14.3 原理图**，回读接线，运行瞬态仿真，再用实测波形核对设计指标。
+> 面向 AI 编程助手的通用 **Agent Skill**：用自然语言在本机生成**排版整洁、可编辑的 NI Multisim 14.3 原生原理图（`.ms14`）**，自动通过 COM 回读接线、运行瞬态仿真，并用实测波形与截图核对设计指标。
 
-[下载安装包](https://github.com/n0nazur4/multisim-skill/releases/latest) · [安装与元件导入](skills/multisim/references/install.md) · [电路示例](skills/multisim/assets/examples) · [故障排查](skills/multisim/references/runtime.md)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20x64-0078D6?logo=windows)](skills/multisim/references/install.md)
+[![Multisim](https://img.shields.io/badge/NI%20Multisim-14.3-009B77)](skills/multisim/references/install.md)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-Universal-6E56CF)](#1-安装-skill)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/n0nazur4/multisim-skill)](https://github.com/n0nazur4/multisim-skill/releases/latest)
 
-> $multisim 用两级 741 做一个总增益 10 的放大器。输入 1 kHz、100 mV 峰值的正弦波，用 ±12 V 供电，接 10 kΩ 负载。把输入、中间级和输出波形放在一起，帮我核对增益和相位。
+[效果预览](#效果预览) · [工作原理](#工作原理) · [快速开始](#快速开始) · [支持范围](#支持范围与内置示例) · [常用命令](#常用命令) · [详细文档](#文档索引)
 
-![两级 741 放大器。各级就近放置 VDD 和 VSS，反馈环路保持实线](docs/two-stage-native.png)
+---
 
-上图来自 [two_stage.mai](skills/multisim/assets/examples/two_stage.mai) 的 Multisim 原生截图，裁去了外框。两级分别反相放大约 2 倍和 5 倍。仿真 8 ms，每路 4,000 点，取 2–8 ms 统计。输入 0.200 Vpp，级间 0.400 Vpp，输出 1.99985 Vpp，测得总增益 9.99925，输出与输入同相。
+## 为什么做这个 Skill？
 
-<details>
-<summary>查看三路瞬态波形</summary>
+让 AI 直接生成仿真原理图，常见痛点是：**只给文本网表无法直接打开**，或者硬生成的图纸**长线乱绕、标签压字、电源悬空、甚至用 SPICE 行为块替代真实元件**，看着像回事、一仿真就报错。
 
-![输入、级间、输出电压随时间变化](docs/two-stage-wave.png)
+**Multisim Skill** 把“画图—检查—仿真—验收”做成了确定性的工程闭环：
 
-</details>
+- **原生可编辑 `.ms14`**：直接读写 Multisim 14.3 原生文档，用本机授权的真实器件模型建图，打开就能继续编辑。
+- **硬性排版与电气预检**：离线拦截悬空节点、错误供电、无接点交叉、重线压字、虚设占位电阻和独立 SPICE 行为块；支持多级运放就近 `VDD`/`VSS` 供电与同页连接器。
+- **本机 COM 回读与波形核验**：调用本机 Multisim 打开副本、导出真实连接表与原生截图，运行瞬态仿真并自动校验增益、幅值、频率、相位等指标。
+- **跨 Agent 通用**：遵循开放的 [Agent Skills](https://agentskills.io/) 规范，兼容 **Claude Code、Antigravity、Codex、Cursor、OpenCode** 等主流 AI 编程助手。
+
+---
+
+## 效果预览
+
+只需要向你的 AI 助手提出自然语言需求：
+
+> 请帮我画一个两级 741 运放放大器，总增益 10。输入 1 kHz、100 mV 峰值正弦波，±12 V 供电，接 10 kΩ 负载。在 Multisim 中跑瞬态仿真，把输入、级间和输出波形放在一起，核对增益与相位。
+
+### 1. 生成的原生原理图（Multisim 14.3 实机截图）
+
+![两级 741 放大器原生原理图：各级就近放置 VDD/VSS，信号自左向右，反馈回路保持实线](docs/two-stage-native.png)
+
+### 2. 自动导出的三路瞬态仿真波形
+
+![输入、级间、输出三路瞬态电压波形及稳态区间统计](docs/two-stage-wave.png)
+
+> 示例对应 [two_stage.mai](skills/multisim/assets/examples/two_stage.mai)：两级分别反相放大约 2 倍与 5 倍；仿真时长 8 ms、每路 4,000 点、取 2–8 ms 稳态区间统计。实测输入 `0.200 Vpp`、级间 `0.400 Vpp`、输出 `1.99985 Vpp`，总增益 `9.99925`，输出与输入同相。
+
+---
+
+## 工作原理
+
+```mermaid
+flowchart LR
+    A["自然语言需求 / 草图"] --> B["编写 .mai 电路描述"]
+    B --> C["离线预检<br/>(check: 电气/几何/排版)"]
+    C --> D["生成原生 .ms14"]
+    D --> E["本机 Multisim COM<br/>回读截图 & 瞬态仿真 (run)"]
+    E --> F["AI 目检 native.png<br/>+ 波形指标自动核对"]
+    F --> G["合规导出交付<br/>(export --reviewed)"]
+```
+
+- **离线门禁（`check`）**：在启动 Multisim 前拦截拓扑与排版问题，避免反复等待 COM。
+- **视觉门禁（`--reviewed`）**：`export` 会重新校验图纸布局与各产出文件的 SHA-256，要求操作者/AI 实际检查本轮 `native.png` 后才允许导出交付包。
+
+---
 
 ## 快速开始
 
-需要 Windows x64、已安装并激活的 Multisim 14.3 及其 samples 目录。主程序使用 64 位 Python 3.12，COM 桥使用 32 位 Python 3.12。请先确认两种解释器都已安装。
+### 环境前提
 
-1. 从 [Releases](https://github.com/n0nazur4/multisim-skill/releases/latest) 下载 `multisim-skill-v1.0.0.zip`。也可以从源码取出 [skills/multisim](skills/multisim)。
-2. 把 `multisim` 文件夹放到 `%USERPROFILE%\.codex\skills\` 下。已有同名目录时先备份。重新启动 Codex。
-3. 在 PowerShell 里运行以下命令。这里的 `python` 指向 64 位解释器。若 Python 启动器找不到 32 位版本，按 [安装说明](skills/multisim/references/install.md) 指定实际路径。
+- **系统与软件**：Windows x64 + 已安装并激活的 **NI Multisim 14.3**（需保留随附的 `samples` 目录）。
+- **双 Python 3.12 环境**（先运行 `py -0p` 确认已安装）：
+  - **64 位 Python 3.12**：运行主脚本与 64 位 `dcl.dll` 编解码器（依赖 `lxml`、`matplotlib`）。
+  - **32 位 Python 3.12**：专门作为 COM 桥接进程调用 Multisim 14.3 的 32 位 COM 接口（依赖 `pywin32`）。
+
+### 1. 安装 Skill
+
+**方式 A：使用 `skills` CLI 一键安装（推荐）**
 
 ```powershell
-$ms = Join-Path $HOME '.codex\skills\multisim\scripts\multisim.py'
+npx skills add n0nazur4/multisim-skill
+```
+
+**方式 B：手动安装**
+
+从 [GitHub Releases](https://github.com/n0nazur4/multisim-skill/releases/latest) 下载安装包并解压出 `multisim` 目录（或直接复制本仓库的 `skills/multisim`），放到你所用 Agent 的 skills 目录下（确保 `multisim/SKILL.md` 位于下一层），重启或刷新 Agent 即可：
+
+| AI Agent / 工具 | 默认 Skill 目录 |
+| --- | --- |
+| **Claude Code** | `%USERPROFILE%\.claude\skills\multisim` |
+| **Antigravity** | `%USERPROFILE%\.gemini\antigravity\skills\multisim`（或工作区 `.agents\skills\multisim`） |
+| **Codex** | `%USERPROFILE%\.codex\skills\multisim` |
+| **Cursor / 通用工作区** | `<项目根目录>\.cursor\skills\multisim` 或 `<项目根目录>\.agents\skills\multisim` |
+
+### 2. 配置依赖与 32 位 COM 桥
+
+在 PowerShell 中将 `<SKILL_DIR>` 替换为上面实际的 `multisim` 目录路径：
+
+```powershell
+$skill = '<SKILL_DIR>'
+$ms = Join-Path $skill 'scripts\multisim.py'
 $env:PYTHONUTF8 = '1'
+
+# 安装 64 位主依赖
 python -m pip install lxml matplotlib
-$env:MULTISIM_PY32 = (py -3.12-32 -c "import sys; print(sys.executable)")
-& $env:MULTISIM_PY32 -m pip install pywin32
+
+# 在 Skill 目录内创建 32 位虚拟环境并安装 pywin32（推荐：任何桌面端 Agent 均可自动发现，免配环境变量）
+py -3.12-32 -m venv (Join-Path $skill '.venv32')
+& (Join-Path $skill '.venv32\Scripts\python.exe') -m pip install pywin32
+```
+
+> 若 `py -3.12-32` 未找到 32 位解释器，请按 [详细安装指南](skills/multisim/references/install.md) 指定 32 位 `python.exe` 绝对路径或配置用户环境变量 `MULTISIM_PY32`。
+
+### 3. 初始化本机元件库并运行实机验证
+
+```powershell
 python $ms doctor
 python $ms setup
 python $ms run two_stage
 ```
 
-`setup` 从本机 NI 示例建立私有元件缓存。首次安装后检查 `missing` 是否为空。`run` 输出的 `folder` 里有原生图纸、截图、连接表、波形 CSV、波形图和检查结果。确认能跑通后，在 Codex 中用 `$multisim` 描述下一张电路即可。
+- `setup` 会从本机 NI `samples` 目录建立私有元件缓存（默认位于 `%LOCALAPPDATA%\multisim-skill\14.3\parts-v1`），完成后确认 `doctor` 输出中的 `parts.missing` 为空。
+- `run two_stage` 会输出本次运行的 `folder` 路径，内含原生 `circuit.ms14`、`native.png`、`nets.csv`、`wave.csv`、`wave.png` 和 `result.json`。
+- 跑通后，直接在你的 AI 助手里用自然语言描述下一张电路即可。
 
-## 能画什么
+---
 
-| 类型 | 示例与限制 |
+## 支持范围与内置示例
+
+已通过 **12 个 `.mai` 示例、39 项波形检查**实机验证：
+
+| 类别 | 内置示例 / 脚本 | 说明与前置条件 |
+| --- | --- | --- |
+| **直流与无源滤波** | `divider`、`lowpass`、`highpass`、`cascade` | 开箱即用（基于 `setup` 初始化的基础器件） |
+| **运放与模拟电路** | `inverting`、`noninverting`、`two_stage`、`active_lowpass`、`rectifier`、`ce` | 支持 `741`、`1N4148`、`2N2222A`、局部 `VDD`/`VSS` 就近供电 |
+| **定时与多路分支** | `timer`、`fanout` | 需从本机原生图纸导入 `LMC555CN`（见 [安装指南](skills/multisim/references/install.md#本机元件)） |
+| **多单元与数字器件** | [scripts/ic_demo.py](skills/multisim/scripts/ic_demo.py) | 演示 `LM324AJ`/`LM324AD` 四路跟随器与 `74LS74D` 异步置位/复位（后两者需本机导入，未测高速时序） |
+| **已有 `.ms14` 旧图** | `audit` / `inspect` / `simulate` / `relayout.py` | 始终在副本上操作，绝不覆盖原图；详见 [旧图处理](skills/multisim/references/existing.md) |
+
+---
+
+## 常用命令
+
+```powershell
+python $ms doctor                                          # 检查双 Python、COM 注册、编解码器与本地元件库
+python $ms setup                                           # 从本机 NI samples 初始化基础器件缓存
+python $ms examples                                        # 列出全部内置 .mai 示例
+python $ms check two_stage                                 # 离线语法、电气与几何布局预检
+python $ms run two_stage --rails                           # 生成图纸、附加电源探针并运行瞬态仿真
+python $ms audit .\original.ms14                           # 离线诊断已有图纸的布局与禁止项
+python $ms simulate .\original.ms14 --duration 10m --samples 5000  # 在副本上运行已有图纸的瞬态仿真
+python $ms export <运行结果目录> --reviewed -o outputs/demo  # 目检 native.png 后合规导出交付目录
+```
+
+---
+
+## 文档索引
+
+| 文档 | 内容 |
 | --- | --- |
-| 直流与滤波 | `divider`、`lowpass`、`highpass`、`cascade` |
-| 模拟电路 | `inverting`、`noninverting`、`two_stage`、`active_lowpass`、`rectifier`、`ce` |
-| 定时与分支 | `timer` 和 `fanout` 需要从本地图纸导入 LMC555CN |
-| 多单元和逻辑 | [Python 示例](skills/multisim/scripts/ic_demo.py) 展示 LM324AJ、LM324AD 四路跟随器和 74LS74D 异步置位、复位。后两种型号需另行导入 |
-| 已有图纸 | [旧图处理](skills/multisim/references/existing.md) 支持在副本上检查、回读和仿真。自动重排只覆盖部分单页电路 |
+| [SKILL.md](skills/multisim/SKILL.md) | Agent 完整执行规范与质量红线 |
+| [安装与本机元件](skills/multisim/references/install.md) | 双 Python 配置、本机器件缓存初始化、可选器件导入 |
+| [电路描述与引脚坐标](skills/multisim/references/design.md) | `.mai` 语法、器件引脚偏移与布局约定 |
+| [旧图检查与局部重排](skills/multisim/references/existing.md) | 诊断已有 `.ms14`、`Reflow` 局部重排与前后一致性核对 |
+| [运行、诊断与扩展](skills/multisim/references/runtime.md) | 状态码说明、不收敛排查、扩展新原生器件流程 |
+| [参考工程与论坛依据](skills/multisim/references/sources.md) | 布局规范与技术资料来源 |
+| [第三方组件与合规说明](skills/multisim/references/third-party.md) | 编解码器来源与许可说明 |
 
-控制电路布局时，优先就近放置 VDD、VSS 或 VCC 和地。长距离分支可用原生同页连接器。预检查会拦截悬空节点、错误供电、导线交叉、占位电阻和独立 SPICE 行为块。复杂电路仍需核对模型、接线和原生截图。
+---
 
-## 怎么复核
-
-```powershell
-python $ms examples
-python $ms check two_stage
-python $ms run two_stage --rails
-python $ms audit .\original.ms14
-python $ms simulate .\original.ms14 --duration 10m --samples 5000
-```
-
-- `check` 和 `build` 是离线操作。`inspect` 用 Multisim 打开副本，导出截图和网络。新图额外核对元件、引脚及阻容值。
-- `sampled` 表示已取得采样。`verified` 表示通过了本次列出的波形指标。已有图纸仿真需要可枚举的探针。
-- 查看 `native.png` 后，才能用 `export --reviewed` 导出。导出时再次检查图纸布局和文件哈希。
-
-参见 [电路描述与引脚](skills/multisim/references/design.md)、[技术资料与论坛示例](skills/multisim/references/sources.md)、[第三方组件](skills/multisim/references/third-party.md)。本项目独立开发，未附带 NI 软件、厂商器件模型或第三方工程。仅在 Windows x64 和 Multisim 14.3 上验证。
-
-## 本地测试和打包
+## 本地测试与打包
 
 ```powershell
+# 运行离线回归测试（需先执行 setup；未导入可选器件时相关用例会自动跳过）
 python -B skills/multisim/scripts/test_preflight.py
-python tools/package.py dist/multisim-skill-v1.0.0.zip
+
+# 从当前 Git 提交打包确定性单目录 ZIP 及 SHA-256 校验文件
+python tools/package.py dist/multisim-skill.zip
 ```
 
-测试需要先运行 `setup`。缺少可选器件时相关测试会跳过。打包命令使用当前 Git 提交中的 Skill 文件，生成单目录 ZIP 和 SHA-256 校验文件。
+---
+
+## 开源协议与免责声明
+
+- 本项目源码基于 [MIT License](LICENSE) 开源；附带的压缩编解码组件遵循各自上游许可（见 [第三方说明](skills/multisim/references/third-party.md) 与 [StormLib-LICENSE.txt](skills/multisim/scripts/codec/StormLib-LICENSE.txt)）。
+- 本项目为独立开发工具，与 National Instruments 无隶属关系，**不包含** NI Multisim 软件、许可、原厂示例工程或器件模型。请在合法授权的本机环境中使用，仅在 Windows x64 + NI Multisim 14.3 上验证。

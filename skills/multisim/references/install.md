@@ -1,27 +1,55 @@
 # 在 Windows x64 上安装
 
-用已激活、能正常打开图纸的 NI Multisim 14.3，保留 NI 随附的 samples 目录。主程序使用 64 位 Python 3.12、lxml 和 matplotlib。COM 单独使用 32 位 Python 3.12 和 pywin32。先用 `py -0p` 查看已安装的解释器。只处理可信的本地图纸。
+## 环境前提
 
-## 首次运行
+- **操作系统**：Windows x64
+- **仿真软件**：已安装并激活的 **NI Multisim 14.3**（保留随附的 `samples` 目录；只处理可信的本地图纸）
+- **双 Python 架构**（先用 `py -0p` 检查本机已安装的解释器）：
+  - **64 位 Python 3.12**：运行主程序与 `dcl.dll` 编解码器，需安装 `lxml` 和 `matplotlib`
+  - **32 位 Python 3.12**：专用于通过 `pywin32` 调用 Multisim 14.3 的 32 位 COM 接口
 
-Release ZIP 里有一个 `multisim` 文件夹。解压到 Codex 的 skills 目录，确保 `multisim/SKILL.md` 恰好在下一层。如果已安装同名 Skill，先保留旧版。手工从源码复制时只取仓库中的 `skills/multisim`。重新启动 Codex 以加载新 Skill。
+## 1. 安装 Skill 到你的 AI Agent
 
-在 PowerShell 中运行以下命令。示例假定 `python` 指向 64 位 3.12，`py -3.12-32` 能找到 32 位解释器。
+本 Skill 遵循开放的 **Agent Skills** 目录规范（`multisim/SKILL.md`），兼容 Claude Code、Antigravity、Codex、Cursor、OpenCode 等主流工具：
+
+- **方式 A（推荐，CLI 一键安装）**：
+  ```powershell
+  npx skills add n0nazur4/multisim-skill
+  ```
+- **方式 B（手动安装）**：从 GitHub Releases 下载 ZIP 包解压出 `multisim` 文件夹（或直接复制仓库中的 `skills/multisim`），放到对应 Agent 的 skills 目录中，确保 `multisim/SKILL.md` 恰好位于下一层（已有同名目录请先备份），然后重启或刷新 Agent：
+
+| AI Agent / 工具 | 常见 Skill 目录 |
+| --- | --- |
+| Claude Code | `%USERPROFILE%\.claude\skills\multisim` |
+| Antigravity | `%USERPROFILE%\.gemini\antigravity\skills\multisim` 或工作区 `.agents\skills\multisim` |
+| Codex | `%USERPROFILE%\.codex\skills\multisim` |
+| Cursor / 通用工作区 | `<项目根目录>\.cursor\skills\multisim` 或 `<项目根目录>\.agents\skills\multisim` |
+
+## 2. 配置依赖并初始化
+
+在 PowerShell 中把 `<SKILL_DIR>` 替换为上面实际的 `multisim` 目录路径（示例假定 `python` 指向 64 位 3.12，`py -3.12-32` 可找到 32 位解释器）：
 
 ```powershell
-$skill = Join-Path $HOME '.codex\skills\multisim'
+$skill = '<SKILL_DIR>'
 $ms = Join-Path $skill 'scripts\multisim.py'
 $env:PYTHONUTF8 = '1'
-python -c "import struct,sys; print(sys.executable,struct.calcsize('P')*8)"
+
+# 1) 核对 64 位 Python 并安装主依赖
+python -c "import struct,sys; print(sys.executable, struct.calcsize('P')*8)"
 python -m pip install lxml matplotlib
-$env:MULTISIM_PY32 = (py -3.12-32 -c "import sys; print(sys.executable)")
-& $env:MULTISIM_PY32 -m pip install pywin32
+
+# 2) 在 Skill 目录内创建 32 位虚拟环境并安装 pywin32（推荐：桌面端 Agent 无需额外配环境变量）
+py -3.12-32 -m venv (Join-Path $skill '.venv32')
+& (Join-Path $skill '.venv32\Scripts\python.exe') -m pip install pywin32
+
+# 3) 环境自检、初始化本机元件缓存并运行示例验证
 python $ms doctor
 python $ms setup
 python $ms run inverting
 ```
 
-如果启动器找不到 x86 版，请把 `$env:MULTISIM_PY32` 设为实际 32 位 python.exe 的绝对路径。环境变量默认只影响当前会话。从桌面启动 Codex 时若无法自动发现，请在系统的用户环境变量中设置同名变量并重启 Codex，或在调用前传入变量。也可在 Skill 目录内建名为 `.venv32` 的 x86 虚拟环境并在其中安装 pywin32。位数不匹配会导致 DLL 或 COM 加载失败。
+**32 位 Python 发现优先级**：脚本依次检查 `MULTISIM_PY32` 环境变量 → `<SKILL_DIR>\.venv32\Scripts\python.exe` → 默认 `Python312-32` 路径 → `py -0p` 注册列表。
+如果 `py -3.12-32` 找不到 32 位解释器，可直接用实际 32 位 `python.exe` 绝对路径创建 `.venv32`，或在系统的用户环境变量中设置 `MULTISIM_PY32` 后重启 Agent。位数不匹配会导致 DLL 或 COM 加载失败。
 
 ## 本机元件
 
