@@ -52,7 +52,7 @@ C4 slow 0 10n
 .wire slow 106 52 119 52 119 58
 .ground 119 69
 .wire 0 119 63 119 69
-.tap clk 63 34
+.tap clk 69 34
 .tap fast 113 22
 .tap slow 113 52
 .tran 2u 14m

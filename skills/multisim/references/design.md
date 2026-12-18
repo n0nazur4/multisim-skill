@@ -63,4 +63,3 @@ C1 out 0 100n
 ## 示例选择
 
 `divider` 直流分压，`lowpass` 和 `highpass` 一阶滤波，`cascade` 无缓冲的二阶低通，`rectifier` 半波整流，`ce` 共射放大，`timer` 555 振荡，`inverting` 741 反相，`noninverting` 741 同相，`two_stage` 两级反相串联，`fanout` 555 时钟分发至两路 RC，`active_lowpass` 有源低通截止频率附近单点验证。每个示例均放在 `assets/examples`，可直接传文件路径或不带扩展名的示例名。
-

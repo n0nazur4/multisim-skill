@@ -779,9 +779,10 @@ class Router:
                 if not straight(p, ns) or len(self.used[p]) != 1:
                     continue
                 horizontal = (x + 1, y) in ns
-                if y < 8 or x > self.w - 10:
+                if y < 8 or x < 9 or x > self.w - 5:
                     continue
-                bbox = {(i, j) for i in range(x + 1, x + 5) for j in range(y - 4, y)}
+                # The native probe icon extends four cells above and left of its tip.
+                bbox = {(i, j) for i in range(x - 4, x) for j in range(y - 4, y)}
                 if bbox & occupied:
                     continue
                 if net in hints and hints[net] != p:

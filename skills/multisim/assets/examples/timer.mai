@@ -8,8 +8,8 @@ U1 0 timing out vcc ctrl timing dis vcc LMC555CN
 R3 out 0 10k
 .sheet 112 76
 .place VCC 57 12 v
-.place R1 27 19 v
-.place R2 27 36 v
+.place R1 27 19 v -8 0
+.place R2 27 36 v -8 0
 .place C1 27 51 v
 .place C2 43 51 v
 .place U1 57 36 v
@@ -32,8 +32,8 @@ R3 out 0 10k
 .wire 0 43 56 43 62
 .wire 0 57 45 57 62
 .wire 0 83 54 83 62
-.tap timing 34 44
-.tap out 75 32
+.tap timing 37 44
+.tap out 78 32
 .tran 2u 12m
 .probe out timing
 .settle 1.5m

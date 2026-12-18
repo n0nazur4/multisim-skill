@@ -89,6 +89,13 @@ class PreflightTests(unittest.TestCase):
                     )
                     self.assertEqual((numbers["VS+"], numbers["VS-"]), (4, 11))
 
+    def test_probe_needs_clearance_above_left(self):
+        if not (LIB / "T.gz").exists():
+            self.skipTest("需要可选 LMC555CN")
+        source = example("fanout").replace(".tap clk 69 34", ".tap clk 63 34")
+        with self.assertRaisesRegex(ValueError, "探针没有足够空间"):
+            Design(source).build()
+
     def test_ttl(self):
         from ic_demo import latch
 
