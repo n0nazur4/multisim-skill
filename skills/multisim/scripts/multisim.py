@@ -4,6 +4,9 @@ import argparse
 import datetime
 import importlib.util
 import json
+import os
+import shutil
+import struct
 import subprocess
 import sys
 import uuid
@@ -13,6 +16,168 @@ sys.dont_write_bytecode = True
 for stream in (sys.stdout, sys.stderr):
     if hasattr(stream, "reconfigure"):
         stream.reconfigure(encoding="utf8")
+
+SKILL_DIR = Path(__file__).resolve().parents[1]
+PY32_CONF = (
+    Path(os.environ.get("LOCALAPPDATA", Path.home())) / "multisim-skill" / "py32.txt"
+)
+
+
+def _is_py32(exe: Path) -> bool:
+    if not exe.is_file():
+        return False
+    try:
+        r = subprocess.run(
+            [str(exe), "-c", "import struct; assert struct.calcsize('P') == 4"],
+            capture_output=True,
+            timeout=10,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        return r.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def _has_pywin32(exe: Path) -> bool:
+    try:
+        r = subprocess.run(
+            [str(exe), "-c", "import pythoncom, win32com.client"],
+            capture_output=True,
+            timeout=15,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        return r.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def _discover_py32(explicit: Path | None = None) -> Path | None:
+    candidates: list[Path] = []
+    if explicit:
+        candidates.append(explicit)
+    if env_py := os.getenv("MULTISIM_PY32"):
+        candidates.append(Path(env_py))
+    candidates.append(SKILL_DIR / ".venv32" / "Scripts" / "python.exe")
+    if PY32_CONF.is_file():
+        saved = PY32_CONF.read_text("utf8", errors="ignore").strip()
+        if saved:
+            candidates.append(Path(saved))
+    base_parent = Path(sys.base_prefix).parent
+    local_py = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Programs" / "Python"
+    for tag in ("Python312-32", "Python311-32", "Python313-32", "Python310-32"):
+        candidates.append(base_parent / tag / "python.exe")
+        candidates.append(local_py / tag / "python.exe")
+        candidates.append(Path("C:/") / tag / "python.exe")
+    if launcher := shutil.which("py"):
+        try:
+            res = subprocess.run(
+                [launcher, "-0p"],
+                capture_output=True,
+                text=True,
+                timeout=8,
+                errors="replace",
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+            for row in res.stdout.splitlines():
+                if "-32" in row and ":" in row and "python.exe" in row.lower():
+                    candidates.append(Path(row[row.rindex(":") - 1 :].strip()))
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    seen: set[str] = set()
+    for p in candidates:
+        key = str(p).lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        if _is_py32(p):
+            return p.resolve()
+    return None
+
+
+def init_env(
+    py32_arg: Path | None = None,
+    samples: Path | None = None,
+    sources: list[Path] | None = None,
+    empty: Path | None = None,
+    install_py32: bool = False,
+):
+    actions: list[str] = []
+
+    def log(msg: str):
+        print(msg, file=sys.stderr, flush=True)
+
+    if struct.calcsize("P") != 8:
+        raise RuntimeError(
+            f"请使用 64 位 Python 运行本脚本（当前为 {struct.calcsize('P') * 8} 位：{sys.executable}）"
+        )
+
+    missing_pkgs = [
+        pkg for pkg in ("lxml", "matplotlib") if not importlib.util.find_spec(pkg)
+    ]
+    if missing_pkgs:
+        log("安装 64 位依赖: " + ", ".join(missing_pkgs))
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", *missing_pkgs],
+            check=True,
+        )
+        actions.append("installed:" + ",".join(missing_pkgs))
+
+    py32 = _discover_py32(py32_arg)
+    if not py32 and install_py32:
+        winget = shutil.which("winget")
+        if not winget:
+            raise RuntimeError("未找到 winget，请手动安装 32 位 Python 3.12 后重试")
+        log("正在通过 winget 安装 32 位 Python 3.12...")
+        subprocess.run(
+            [
+                winget,
+                "install",
+                "--id",
+                "Python.Python.312",
+                "--architecture",
+                "x86",
+                "--accept-package-agreements",
+                "--accept-source-agreements",
+            ],
+            check=True,
+        )
+        actions.append("installed:python312-32")
+        py32 = _discover_py32()
+
+    if not py32:
+        raise RuntimeError(
+            "未检测到 32 位 Python（Multisim 14.3 COM 接口需要 32 位 Python 桥接）。"
+            "请运行 `python multisim.py init --install-py32` 自动安装 32 位 Python 3.12，"
+            "或用 `--py32 <32位python.exe路径>` 指定已有解释器。"
+        )
+
+    if not _has_pywin32(py32):
+        venv_py = SKILL_DIR / ".venv32" / "Scripts" / "python.exe"
+        if py32.resolve() != venv_py.resolve():
+            log("在 Skill 目录创建 .venv32 并安装 pywin32...")
+            try:
+                subprocess.run([str(py32), "-m", "venv", str(SKILL_DIR / ".venv32")], check=True)
+                py32 = venv_py.resolve()
+            except subprocess.CalledProcessError:
+                log("创建 .venv32 失败，改为直接安装到现有 32 位 Python...")
+        subprocess.run([str(py32), "-m", "pip", "install", "pywin32"], check=True)
+        actions.append("installed:pywin32")
+
+    PY32_CONF.parent.mkdir(parents=True, exist_ok=True)
+    PY32_CONF.write_text(str(py32) + "\n", encoding="utf8")
+    os.environ["MULTISIM_PY32"] = str(py32)
+    actions.append(f"py32:{py32}")
+
+    from parts import inventory, setup as setup_parts
+
+    inv = inventory()
+    if inv["missing"] or samples or sources or empty:
+        log("初始化本机 NI Multisim 元件缓存...")
+        setup_parts(samples, sources or [], empty)
+        actions.append("setup:parts")
+
+    report = doctor()
+    return dict(status="ready", actions=actions, doctor=report)
 
 
 def doctor():
@@ -57,6 +222,22 @@ def main():
         description="生成、检查并仿真 Multisim 14.3 原生图纸"
     )
     subs = parser.add_subparsers(dest="cmd", required=True)
+    init_p = subs.add_parser("init", help="一键检查并安装依赖、绑定 32 位 COM 桥并初始化元件缓存")
+    init_p.add_argument("--py32", type=Path, help="手动指定 32 位 python.exe 路径")
+    init_p.add_argument(
+        "--install-py32",
+        action="store_true",
+        help="本机缺少 32 位 Python 时自动通过 winget 安装 Python 3.12 (x86)",
+    )
+    init_p.add_argument("--samples", type=Path, help="NI 14.3 samples 文件夹")
+    init_p.add_argument(
+        "--source",
+        action="append",
+        type=Path,
+        default=[],
+        help="补充本地元件的 .ms14，可以多次使用",
+    )
+    init_p.add_argument("--empty", type=Path, help="本地空白单页工程，可省略")
     subs.add_parser("doctor", help="检查 Python、COM 注册和编解码器")
     setup = subs.add_parser("setup", help="从本地示例建立私有元件缓存")
     setup.add_argument("--samples", type=Path, help="NI 14.3 samples 文件夹")
@@ -103,6 +284,14 @@ def main():
                 "--rails", action="store_true", help="在新图中为全局电源增加电压探针"
             )
     a = parser.parse_args()
+    if a.cmd == "init":
+        return init_env(
+            py32_arg=a.py32,
+            samples=a.samples,
+            sources=a.source,
+            empty=a.empty,
+            install_py32=a.install_py32,
+        )
     if a.cmd == "setup":
         from parts import setup
 

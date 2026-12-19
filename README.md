@@ -58,62 +58,51 @@
 
 ## 快速开始
 
-### 环境前提
-
-- **系统与软件**：Windows x64 + 已安装并激活的 **NI Multisim 14.3**（需保留随附的 `samples` 目录）。
-- **双 Python 3.12 环境**（先运行 `py -0p` 确认已安装）：
-  - **64 位 Python 3.12**：运行主脚本与 64 位 `dcl.dll` 编解码器（依赖 `lxml`、`matplotlib`）。
-  - **32 位 Python 3.12**：专门作为 COM 桥接进程调用 Multisim 14.3 的 32 位 COM 接口（依赖 `pywin32`）。
+> **环境要求**：Windows x64 + 已安装并激活的 **NI Multisim 14.3** + **64 位 Python 3.12**。
 
 ### 1. 安装 Skill
-
-**方式 A：使用 `skills` CLI 一键安装（推荐）**
 
 ```powershell
 npx skills add n0nazur4/multisim-skill
 ```
 
-**方式 B：手动安装**
+<details>
+<summary>手动安装 / 各 AI Agent 目录对照表</summary>
 
-从 [GitHub Releases](https://github.com/n0nazur4/multisim-skill/releases/latest) 下载安装包并解压出 `multisim` 目录（或直接复制本仓库的 `skills/multisim`），放到你所用 Agent 的 skills 目录下（确保 `multisim/SKILL.md` 位于下一层），重启或刷新 Agent 即可：
+从 [GitHub Releases](https://github.com/n0nazur4/multisim-skill/releases/latest) 下载 ZIP 解压出 `multisim` 目录（或直接复制本仓库的 `skills/multisim`），放到对应目录后重启 Agent：
 
-| AI Agent / 工具 | 默认 Skill 目录 |
+| AI Agent / 工具 | Skill 目录 |
 | --- | --- |
 | **Claude Code** | `%USERPROFILE%\.claude\skills\multisim` |
-| **Antigravity** | `%USERPROFILE%\.gemini\antigravity\skills\multisim`（或工作区 `.agents\skills\multisim`） |
+| **Antigravity** | `%USERPROFILE%\.agents\skills\multisim`（或工作区 `.agents\skills\multisim`） |
 | **Codex** | `%USERPROFILE%\.codex\skills\multisim` |
 | **Cursor / 通用工作区** | `<项目根目录>\.cursor\skills\multisim` 或 `<项目根目录>\.agents\skills\multisim` |
 
-### 2. 配置依赖与 32 位 COM 桥
+</details>
 
-在 PowerShell 中将 `<SKILL_DIR>` 替换为上面实际的 `multisim` 目录路径：
+### 2. 一键初始化
 
-```powershell
-$skill = '<SKILL_DIR>'
-$ms = Join-Path $skill 'scripts\multisim.py'
-$env:PYTHONUTF8 = '1'
-
-# 安装 64 位主依赖
-python -m pip install lxml matplotlib
-
-# 在 Skill 目录内创建 32 位虚拟环境并安装 pywin32（推荐：任何桌面端 Agent 均可自动发现，免配环境变量）
-py -3.12-32 -m venv (Join-Path $skill '.venv32')
-& (Join-Path $skill '.venv32\Scripts\python.exe') -m pip install pywin32
-```
-
-> 若 `py -3.12-32` 未找到 32 位解释器，请按 [详细安装指南](skills/multisim/references/install.md) 指定 32 位 `python.exe` 绝对路径或配置用户环境变量 `MULTISIM_PY32`。
-
-### 3. 初始化本机元件库并运行实机验证
+- **最省事（推荐）**：装好 Skill 后，直接对你的 AI 助手说一句 **“帮我初始化 Multisim 环境”**，AI 会自动跑完所有配置。
+- **手动一条命令**（把 `<SKILL_DIR>` 换为实际 `multisim` 目录）：
 
 ```powershell
-python $ms doctor
-python $ms setup
-python $ms run two_stage
+python "<SKILL_DIR>\scripts\multisim.py" init
 ```
 
-- `setup` 会从本机 NI `samples` 目录建立私有元件缓存（默认位于 `%LOCALAPPDATA%\multisim-skill\14.3\parts-v1`），完成后确认 `doctor` 输出中的 `parts.missing` 为空。
-- `run two_stage` 会输出本次运行的 `folder` 路径，内含原生 `circuit.ms14`、`native.png`、`nets.csv`、`wave.csv`、`wave.png` 和 `result.json`。
-- 跑通后，直接在你的 AI 助手里用自然语言描述下一张电路即可。
+这条命令会自动完成全部准备工作，**无需手动配置环境变量**：
+1. 自动补装 64 位依赖（`lxml`、`matplotlib`）；
+2. 自动发现本机 32 位 Python（Multisim 14.3 COM 接口需要 32 位桥接）、补装 `pywin32` 并持久化记住路径；
+3. 自动从本机 NI `samples` 初始化私有元件缓存并执行 `doctor` 体检。
+
+> 本机还没装 32 位 Python？直接加一个参数即可自动通过 `winget` 安装：`python "<SKILL_DIR>\scripts\multisim.py" init --install-py32`。更多自定义路径与排错见 [安装指南](skills/multisim/references/install.md)。
+
+### 3. 直接开始使用
+
+初始化通过后，直接在你的 AI 助手里用自然语言描述电路、附带电路照片，或指定已有 `.ms14` 旧图让它排查/仿真即可。如果想手动试跑自带示例：
+
+```powershell
+python "<SKILL_DIR>\scripts\multisim.py" run two_stage
+```
 
 ---
 
@@ -134,8 +123,8 @@ python $ms run two_stage
 ## 常用命令
 
 ```powershell
+python $ms init                                            # 一键装依赖、绑定 32 位 COM 桥、初始化元件缓存并体检
 python $ms doctor                                          # 检查双 Python、COM 注册、编解码器与本地元件库
-python $ms setup                                           # 从本机 NI samples 初始化基础器件缓存
 python $ms examples                                        # 列出全部内置 .mai 示例
 python $ms check two_stage                                 # 离线语法、电气与几何布局预检
 python $ms run two_stage --rails                           # 生成图纸、附加电源探针并运行瞬态仿真

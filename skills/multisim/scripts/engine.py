@@ -18,6 +18,11 @@ ROOT = Path(__file__).resolve().parent
 EX = ROOT.parent / "assets" / "examples"
 
 
+PY32_CONF = (
+    Path(os.environ.get("LOCALAPPDATA", Path.home())) / "multisim-skill" / "py32.txt"
+)
+
+
 def python32():
     if override := os.getenv("MULTISIM_PY32"):
         return Path(override)
@@ -25,10 +30,18 @@ def python32():
 
     candidates = [
         ROOT.parent / ".venv32" / "Scripts" / "python.exe",
-        Path(sys.base_prefix).parent / "Python312-32" / "python.exe",
-        Path(os.environ.get("LOCALAPPDATA", Path.home()))
-        / "Programs/Python/Python312-32/python.exe",
     ]
+    if PY32_CONF.is_file():
+        saved = PY32_CONF.read_text("utf8", errors="ignore").strip()
+        if saved:
+            candidates.append(Path(saved))
+    candidates.extend(
+        [
+            Path(sys.base_prefix).parent / "Python312-32" / "python.exe",
+            Path(os.environ.get("LOCALAPPDATA", Path.home()))
+            / "Programs/Python/Python312-32/python.exe",
+        ]
+    )
     if launcher := shutil.which("py"):
         try:
             result = subprocess.run(
