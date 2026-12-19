@@ -60,14 +60,43 @@
 
 > **环境要求**：Windows x64 + 已安装并激活的 **NI Multisim 14.3** + **64 位 Python 3.12**。
 
-### 1. 安装 Skill
+### 方式一：直接把仓库发给 AI 自动配好（最推荐）
 
-```powershell
-npx skills add n0nazur4/multisim-skill
+复制下面这句话发给你的 AI 助手（Claude Code、Antigravity、Codex、Cursor 等）：
+
+```text
+帮我安装并配置这个 Multisim Skill：https://github.com/n0nazur4/multisim-skill
 ```
 
 <details>
-<summary>手动安装 / 各 AI Agent 目录对照表</summary>
+<summary>给 AI 助手的自动配置指引（AI 读取本仓库时按此执行）</summary>
+
+1. **安装 Skill 文件**：优先执行 `npx skills add n0nazur4/multisim-skill`；若环境无 Node/npm 或需指定目录，则下载最新 Release ZIP（或 `git clone` 后取 `skills/multisim`），放到当前 Agent 的 skills 目录（确保 `<SKILL_DIR>/SKILL.md` 存在）。
+2. **一键初始化环境**：运行：
+   ```powershell
+   python "<SKILL_DIR>\scripts\multisim.py" init
+   ```
+   - 若提示缺少 32 位 Python，先告知用户或直接附带 `--install-py32`（通过 `winget` 安装 Python 3.12 x86）；若本机 32 位 Python 在非默认路径，用 `--py32 "<绝对路径>"` 指定。
+   - 若 NI `samples` 目录不在默认位置，用 `--samples "<路径>"` 指定。
+3. **核验结果**：确认 `init` 输出 `status: "ready"` 且 `doctor.parts.missing` 为空；完成后告诉用户已就绪，并提醒可选的冒烟测试 `python "<SKILL_DIR>\scripts\multisim.py" run inverting`。不要覆盖用户已有的 `.ms14` 文件或手动写入系统环境变量。
+
+</details>
+
+### 方式二：手动两步安装
+
+```powershell
+# 1) 安装 Skill
+npx skills add n0nazur4/multisim-skill
+
+# 2) 一键装依赖、绑定 32 位 COM 桥、初始化元件缓存并体检
+python "<SKILL_DIR>\scripts\multisim.py" init
+```
+
+- **无需手动配置环境变量**：`init` 会自动补装 `lxml`、`matplotlib`、`pywin32`，把 32 位 Python 路径持久化到 `%LOCALAPPDATA%\multisim-skill\py32.txt`，并从本机 NI `samples` 建立私有元件缓存。
+- **缺少 32 位 Python**：加 `--install-py32` 自动通过 `winget` 安装。更多自定义路径与排错见 [安装指南](skills/multisim/references/install.md)。
+
+<details>
+<summary>手动下载 ZIP / 各 AI Agent 目录对照表</summary>
 
 从 [GitHub Releases](https://github.com/n0nazur4/multisim-skill/releases/latest) 下载 ZIP 解压出 `multisim` 目录（或直接复制本仓库的 `skills/multisim`），放到对应目录后重启 Agent：
 
@@ -79,22 +108,6 @@ npx skills add n0nazur4/multisim-skill
 | **Cursor / 通用工作区** | `<项目根目录>\.cursor\skills\multisim` 或 `<项目根目录>\.agents\skills\multisim` |
 
 </details>
-
-### 2. 一键初始化
-
-- **最省事（推荐）**：装好 Skill 后，直接对你的 AI 助手说一句 **“帮我初始化 Multisim 环境”**，AI 会自动跑完所有配置。
-- **手动一条命令**（把 `<SKILL_DIR>` 换为实际 `multisim` 目录）：
-
-```powershell
-python "<SKILL_DIR>\scripts\multisim.py" init
-```
-
-这条命令会自动完成全部准备工作，**无需手动配置环境变量**：
-1. 自动补装 64 位依赖（`lxml`、`matplotlib`）；
-2. 自动发现本机 32 位 Python（Multisim 14.3 COM 接口需要 32 位桥接）、补装 `pywin32` 并持久化记住路径；
-3. 自动从本机 NI `samples` 初始化私有元件缓存并执行 `doctor` 体检。
-
-> 本机还没装 32 位 Python？直接加一个参数即可自动通过 `winget` 安装：`python "<SKILL_DIR>\scripts\multisim.py" init --install-py32`。更多自定义路径与排错见 [安装指南](skills/multisim/references/install.md)。
 
 ### 3. 直接开始使用
 
